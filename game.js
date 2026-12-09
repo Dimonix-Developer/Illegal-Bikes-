@@ -24,7 +24,7 @@ const terrainGeo=new THREE.BufferGeometry(),terrainVerts=[],terrainUvs=[],terrai
 const terrainN=110,terrainSize=650;
 for(let iz=0;iz<=terrainN;iz++){for(let ix=0;ix<=terrainN;ix++){
  const x=(ix/terrainN-.5)*terrainSize,z=(iz/terrainN-.5)*terrainSize;
- const edgeFactor=THREE.MathUtils.smoothstep(Math.abs(x),112,158);
+ const edgeFactor=THREE.MathUtils.smoothstep(Math.max(Math.abs(x),Math.abs(z)),310,340);
  const hills=edgeFactor*(1.8+Math.sin(x*.055+z*.018)*2.1+Math.cos(z*.035-x*.025)*2.8+Math.sin(z*.09)*.8);
  terrainVerts.push(x,-.18+Math.max(-.4,hills),z);terrainUvs.push(ix/terrainN*8,iz/terrainN*8);
  if(ix<terrainN&&iz<terrainN){const a=iz*(terrainN+1)+ix,b=a+1,c=a+terrainN+1,d=c+1;terrainIndices.push(a,c,b,b,c,d)}
