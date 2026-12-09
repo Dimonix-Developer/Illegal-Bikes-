@@ -16,7 +16,7 @@ h1{font-size:clamp(42px,10vw,68px);letter-spacing:-3px;margin:0;color:#7ce6ff;te
 <div id="menu"><div class="card"><h1>CHATLY 3D</h1><p>ARCADE • STUNT • RIDE</p>
 <button id="play">▶ ИГРАТЬ</button><button class="secondary" id="garage">🏍 ГАРАЖ</button><button class="secondary" id="settings">⚙ НАСТРОЙКИ</button><button class="secondary" id="chatly">🔐 CHATLY ID</button>
 <p class="note">Аркадная демоверсия. Все трюки — только в игре, не повторяй их в реальности. Chatly ID и онлайн-комнаты подключаются через настройки сервера.</p></div></div>
-<div id="hud"><div class="hudbox">💰 <span id="cash">0</span><br><small id="room">Одиночная игра</small></div><div id="tip">WASD / стрелки — ехать • SPACE — прыжок • SHIFT — ускорение</div><button id="pause">Ⅱ</button></div>
-<div id="mobile"><div class="pad left"><div class="touch" data-key="a">◀</div><div class="touch" data-key="d">▶</div></div><div class="pad right"><div class="touch" data-key="shift">BOOST</div><div class="touch jump" data-key="space">JUMP</div></div></div>
+<div id="hud"><div class="hudbox">💰 <span id="cash">0</span><br><small id="room">Одиночная игра</small></div><div id="tip">WASD / стрелки — ехать • SHIFT — ускорение</div><button id="pause">Ⅱ</button></div>
+<div id="mobile"><div class="pad left"><div class="touch" data-key="a">◀</div><div class="touch" data-key="d">▶</div></div><div class="pad right"><div class="touch" data-key="shift">BOOST</div></div></div>
 <div id="status">Chatly 3D • Demo 0.1</div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="./game.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script><script src="./game.js"></script></body></html>
