@@ -13,7 +13,7 @@ const roadTex=canvasTex((c,w,h)=>{c.fillStyle='#303741';c.fillRect(0,0,w,h);for(
 const grassTex=canvasTex((c,w,h)=>{c.fillStyle='#3d8050';c.fillRect(0,0,w,h);for(let i=0;i<4000;i++){c.fillStyle=['#387747','#4a9157','#579c60','#2f6d42'][Math.random()*4|0];c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3)}},8,8);
 const grassMat=new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:.88});
 mesh(new THREE.PlaneGeometry(650,650),grassMat,0,-.18,-60).rotation.x=-Math.PI/2;
-mesh(new THREE.PlaneGeometry(19,.01),roadMat,0,.03,-55).rotation.x=-Math.PI/2;
+mesh(new THREE.PlaneGeometry(19,500),roadMat,0,.03,-55).rotation.x=-Math.PI/2;
 const edge=mat(0xe7e9e9,.85),lane=mat(0xf8f2cf,.8);
 for(let z=25;z>-230;z-=12){mesh(new THREE.BoxGeometry(.22,.035,4.2),lane,0,.09,z);mesh(new THREE.BoxGeometry(.16,.06,8),edge,-9,.1,z);mesh(new THREE.BoxGeometry(.16,.06,8),edge,9,.1,z)}
 for(let i=0;i<34;i++){const x=(Math.random()-.5)*250,z=-180-Math.random()*350,h=8+Math.random()*28,w=5+Math.random()*9;const b=mesh(new THREE.BoxGeometry(w,h,w),mat([0x647d92,0x8198ad,0x51677e,0x8a9eaf][i%4],.9),(Math.abs(x)<20?Math.sign(x)* (22+Math.random()*30):x),h/2,z);for(let k=0;k<4;k++)mesh(new THREE.BoxGeometry(w*.75,.12,w*.75),mat(0xb6c4d1,.8),b.position.x,h*(.2+k*.18),z+w*.51)}
