@@ -1,5 +1,5 @@
-const CACHE='chatly-3d-v0.2';
-const CORE=['./','./index.html','./game.js','./manifest.webmanifest'];
+const CACHE='chatly-3d-v0.3';
+const CORE=['./','./index.html','./game.js','./three.min.js','./manifest.webmanifest'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
 });
