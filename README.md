@@ -3,7 +3,7 @@
 A small original arcade 3D motorcycle game prototype. This is a safe, fictional arcade experience; do not try stunts from games in real life.
 
 ## Current prototype
-- Three.js 3D scene, ramps, bike, camera and arcade trick rewards
+- Three.js 3D scene, bike, camera, flat arcade circuit and collectible tokens
 - Keyboard and touchscreen controls
 - Installable PWA shell
 - Capacitor Android wrapper setup
