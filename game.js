@@ -34,7 +34,7 @@ const terrainMesh=new THREE.Mesh(terrainGeo,grassMat);terrainMesh.receiveShadow=
 // A wide winding dirt trail instead of a city road.
 const trailVerts=[],trailUvs=[],trailIdx=[],trailSegments=220;
 for(let n=0;n<=trailSegments;n++){const z=35-n*1.35,cx=Math.sin(z*.012)*3.2;
- trailVerts.push(cx-8,.015,z,cx+8,.015,z);trailUvs.push(0,n/8,2,n/8);
+ trailVerts.push(cx-8,.015,z,cx+8,.015,z);trailUvs.push(0,n/110,2,n/110);
  if(n<trailSegments){const a=n*2;trailIdx.push(a,a+2,a+1,a+1,a+2,a+3)}
 }
 const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.Float32BufferAttribute(trailVerts,3));trailGeo.setAttribute('uv',new THREE.Float32BufferAttribute(trailUvs,2));trailGeo.setIndex(trailIdx);trailGeo.computeVertexNormals();
@@ -109,7 +109,7 @@ const particleMat=new THREE.PointsMaterial({color:0xe6c79c,size:.9,transparent:t
 const dust=new THREE.Points(particleGeo,particleMat);scene.add(dust);
 for(let i=0;i<particleCount;i++)particleLife[i]=Math.random();
 const exhaustGlow=mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x58dfff}),.38,.7,1.02,bike);exhaustGlow.scale.set(.6,.6,1.8);exhaustGlow.visible=false;
-const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={},trick=null,trickScore=0,trickRequest='',cameraMode=0,bikeColor=0,airY=0,airVy=0,jumpRequest=false,jumpCooldown=0;
+const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={},trick=null,trickScore=0,trickRequest='',cameraMode=0,bikeColor=0,airY=0,airVy=0,jumpRequest=false,jumpCooldown=0,wasAirborne=false;
 const cashEl=$('cash'),roomEl=$('room');
 let hairStyle=0,hairColor=0,skinTone=0,outfitColor=0,helmetOn=true;
 const hairColors=[0x33231e,0x171717,0x8a4b24,0xc49a55,0x49305f,0x9a3340],skinColors=[0xc98962,0x9b6247,0xe0ad83,0x70452f],outfitColors=[0x242f42,0x183f58,0x542a45,0x31543b,0x292929];
@@ -145,7 +145,7 @@ let last=performance.now();function loop(now){requestAnimationFrame(loop);const 
 if(active&&!paused){
 const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift,steer=(r?1:0)-(l?1:0);
 if(f)v+=17*dt;if(b)v-=26*dt;v*=Math.pow(.991,dt*60);v=Math.max(-6,Math.min(fast&&boost>0?29:22,v));if(fast&&boost>0)boost=Math.max(0,boost-19*dt);else boost=Math.min(100,boost+10*dt);
-bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-8.2,Math.min(8.2,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}bike.position.y=.14+airY;
+bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-8.2,Math.min(8.2,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}if(airY>0)wasAirborne=true;else if(wasAirborne){wasAirborne=false;for(let n=0;n<24;n++){const id=(Math.random()*particleCount)|0;particleLife[id]=1;particlePositions[id*3]=bike.position.x+(Math.random()-.5)*2.4;particlePositions[id*3+1]=.12+Math.random()*.35;particlePositions[id*3+2]=bike.position.z+(Math.random()-.5)*2;}}bike.position.y=.14+airY;
 for(const ramp of rampLocations){if(!ramp.used&&Math.abs(bike.position.z-ramp.z)<1.9&&Math.abs(bike.position.x-ramp.x)<7&&Math.abs(v)>8&&airY===0){airVy=9.3;ramp.used=true;award(10);}}
 if(bike.position.z>rampLocations[0].z+18){rampLocations.forEach(r=>r.used=false)}
 exhaustGlow.visible=!!fast&&boost>0;exhaustGlow.scale.z=1.2+Math.random()*.9;particleMat.color.set(fast&&boost>0?0x9beaff:0xe6c79c);
