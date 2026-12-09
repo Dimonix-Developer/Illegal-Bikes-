@@ -23,13 +23,14 @@ const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roo
 const cashEl=document.getElementById('cash'),roomEl=document.getElementById('room');
 function award(n){cash+=n;cashEl.textContent=cash}
 
-document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';mobile.style.display=innerWidth<=780?'block':'none';document.getElementById('play').textContent='▶ ИГРАТЬ'};
+document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';mobile.style.display=innerWidth<=780?'block':'none';document.getElementById('tip').textContent=innerWidth<=780?'◀ ▶ ПОВОРОТ • ▲ ГАЗ • ▼ ТОРМОЗ • BOOST':'WASD / стрелки — управление • SHIFT — ускорение • SPACE — тормоз';document.getElementById('play').textContent='▶ ИГРАТЬ'};
 document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • RIDE • RACE'};
 document.getElementById('garage').onclick=()=>alert('Гараж: новые велосипеды и мотоциклы добавим в следующем обновлении.');
 document.getElementById('settings').onclick=()=>alert('Управление: WASD / стрелки, Shift — boost. Для онлайн-игры нужен адрес сервера.');
 document.getElementById('chatly').onclick=()=>alert('Chatly ID подключим после настройки безопасного OAuth/returnUrl. Не вводи пароль Chatly ID в этой демоверсии.');
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k===' '?'space':k]=true;});addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k===' '?'space':k]=false;});
-document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up)});
+document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)});
+addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false)});
 /* Optional multiplayer WebSocket endpoint: set window.CHATLY_WS_URL before game.js.
    Server broadcasts player position only; never trust client-side currency. */
 function connectMultiplayer(){const url=window.CHATLY_WS_URL;if(!url)return;try{roomSocket=new WebSocket(url);roomSocket.onopen=()=>{roomEl.textContent='Онлайн';roomSocket.send(JSON.stringify({type:'join',name:'Rider'}))};roomSocket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='players')d.players.forEach(p=>{if(p.id===d.self)return;let o=remote[p.id];if(!o){o=new THREE.Group();mesh(new THREE.BoxGeometry(.35,.8,.35),material(0x8b7bff),0,1,0,o);scene.add(o);remote[p.id]=o}o.position.set(p.x,p.y,p.z)})};roomSocket.onclose=()=>roomEl.textContent='Офлайн';}catch{}}
