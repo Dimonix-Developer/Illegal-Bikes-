@@ -32,6 +32,7 @@
     "files": [
       "index.html",
       "game.js",
+      "three.min.js",
       "manifest.webmanifest",
       "sw.js",
       "desktop.js",
