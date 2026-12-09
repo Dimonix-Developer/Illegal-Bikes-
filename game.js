@@ -21,16 +21,18 @@ mesh(new THREE.BoxGeometry(.65,.12,.12),gold,0,1.3,-1.05,bike);
 const rider=new THREE.Group();bike.add(rider);mesh(new THREE.BoxGeometry(.45,.7,.34),material(0xff7b39),0,1.65,.1,rider);mesh(new THREE.SphereGeometry(.26,14,10),metal,0,2.15,-.05,rider);mesh(new THREE.BoxGeometry(.5,.13,.12),material(0x8bf2ff),0,2.2,-.08,rider);
 const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={};
 const cashEl=document.getElementById('cash'),roomEl=document.getElementById('room');
+const touchDevice=()=>('ontouchstart' in window)||navigator.maxTouchPoints>0||innerWidth<=780;
+function updateMobileControls(){mobile.style.display=touchDevice()?'block':'none';}
 function award(n){cash+=n;cashEl.textContent=cash}
 
-document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';mobile.style.display=innerWidth<=780?'block':'none';document.getElementById('tip').textContent=innerWidth<=780?'◀ ▶ ПОВОРОТ • ▲ ГАЗ • ▼ ТОРМОЗ • BOOST':'WASD / стрелки — управление • SHIFT — ускорение • SPACE — тормоз';document.getElementById('play').textContent='▶ ИГРАТЬ'};
+document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';updateMobileControls();document.getElementById('tip').textContent=touchDevice()?'◀ ▶ ПОВОРОТ • ▲ ГАЗ • ▼ ТОРМОЗ • BOOST':'WASD / стрелки — управление • SHIFT — ускорение • SPACE — тормоз';document.getElementById('play').textContent='▶ ИГРАТЬ'};
 document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • RIDE • RACE'};
 document.getElementById('garage').onclick=()=>alert('Гараж: новые велосипеды и мотоциклы добавим в следующем обновлении.');
 document.getElementById('settings').onclick=()=>alert('ПК: W/↑ — газ, S/↓ — тормоз и задний ход, A/D или ←/→ — поворот, SHIFT — ускорение, SPACE — тормоз. Телефон: удерживай ▲ ГАЗ, ▼ ТОРМОЗ, ◀/▶ поворот или BOOST.');
 document.getElementById('chatly').onclick=()=>alert('Chatly ID подключим после настройки безопасного OAuth/returnUrl. Не вводи пароль Chatly ID в этой демоверсии.');
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k===' '?'space':k]=true;});addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k===' '?'space':k]=false;});
-document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)});
-addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false)});
+document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true},{passive:false});el.addEventListener('touchend',e=>{e.preventDefault();keys[k]=false},{passive:false});el.addEventListener('touchcancel',()=>keys[k]=false,{passive:true})});
+addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false)});document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
 /* Optional multiplayer WebSocket endpoint: set window.CHATLY_WS_URL before game.js.
    Server broadcasts player position only; never trust client-side currency. */
 function connectMultiplayer(){const url=window.CHATLY_WS_URL;if(!url)return;try{roomSocket=new WebSocket(url);roomSocket.onopen=()=>{roomEl.textContent='Онлайн';roomSocket.send(JSON.stringify({type:'join',name:'Rider'}))};roomSocket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='players')d.players.forEach(p=>{if(p.id===d.self)return;let o=remote[p.id];if(!o){o=new THREE.Group();mesh(new THREE.BoxGeometry(.35,.8,.35),material(0x8b7bff),0,1,0,o);scene.add(o);remote[p.id]=o}o.position.set(p.x,p.y,p.z)})};roomSocket.onclose=()=>roomEl.textContent='Офлайн';}catch{}}
@@ -43,5 +45,5 @@ coins.forEach(c=>{if(Math.abs(c.position.z-bike.position.z)<1.8&&Math.abs(c.posi
 sendTimer+=dt;if(roomSocket&&roomSocket.readyState===1&&sendTimer>.08){sendTimer=0;roomSocket.send(JSON.stringify({type:'move',x:bike.position.x,y:bike.position.y,z:bike.position.z}))}
 }
 camera.position.lerp(new THREE.Vector3(bike.position.x,6,bike.position.z+13),1-Math.pow(.001,dt));camera.lookAt(bike.position.x,2.2,bike.position.z+7);renderer.render(scene,camera)}
-requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+requestAnimationFrame(loop);addEventListener('resize',()=>{updateMobileControls();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 })();
