@@ -2,8 +2,8 @@
 const $=id=>document.getElementById(id),host=$('scene'),menu=$('menu'),hud=$('hud'),mobile=$('mobile');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bdcff);scene.fog=new THREE.Fog(0x9bdcff,85,320);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f7ff,0x354153,2.1));const sun=new THREE.DirectionalLight(0xfff2d9,3.2);sun.position.set(-35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=80;sun.shadow.camera.bottom=-80;scene.add(sun);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});const mobileQuality=innerWidth<=760||navigator.maxTouchPoints>0;renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQuality?1.2:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f7ff,0x354153,2.1));const sun=new THREE.DirectionalLight(0xfff2d9,3.2);sun.position.set(-35,70,25);sun.castShadow=!mobileQuality;sun.shadow.mapSize.set(mobileQuality?512:1024,mobileQuality?512:1024);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=80;sun.shadow.camera.bottom=-80;scene.add(sun);
 const mat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const bikePattern=canvasTex((c,w,h)=>{c.fillStyle='#e9f4f8';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=64){c.fillStyle='#102236';c.fillRect(0,y,w,20);c.fillStyle='#16b8f4';c.fillRect(0,y+25,w,9)}c.save();c.translate(256,256);c.rotate(-.35);c.fillStyle='rgba(255,255,255,.82)';c.font='900 48px Arial';c.fillText('IB',-45,15);c.restore()},1,1);const cyan=new THREE.MeshStandardMaterial({color:0x16b8f4,map:bikePattern,roughness:.3,metalness:.42}),dark=mat(0x111923,.42,.3),rubber=mat(0x090c10,.95),chrome=mat(0xb9c9d6,.22,.85),gold=mat(0xffc64a,.28,.65),white=mat(0xe8f2f7,.4,.15),red=mat(0xff4b43,.35,.2),glass=mat(0x8feaff,.18,.35);
 function mesh(g,m,x=0,y=0,z=0,p=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
@@ -51,15 +51,19 @@ const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transp
 for(let i=0;i<22;i++){const cloud=new THREE.Group();const x=(Math.random()-.5)*310,y=38+Math.random()*42,z=-100-Math.random()*350;for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3+Math.random()*3,10,8),cloudMat);puff.position.set((j-2)*3,Math.random()*1.8,Math.random()*2);puff.scale.y=.48;cloud.add(puff)}cloud.position.set(x,y,z);scene.add(cloud)}
 const sunDisc=mesh(new THREE.SphereGeometry(8,24,16),new THREE.MeshBasicMaterial({color:0xffe6ae}),-105,65,-260);sunDisc.castShadow=false;sunDisc.receiveShadow=false;
 for(let i=0;i<34;i++){const x=(Math.random()-.5)*250,z=-180-Math.random()*350,h=8+Math.random()*28,w=5+Math.random()*9;const b=mesh(new THREE.BoxGeometry(w,h,w),mat([0x647d92,0x8198ad,0x51677e,0x8a9eaf][i%4],.9),(Math.abs(x)<20?Math.sign(x)* (22+Math.random()*30):x),h/2,z);for(let k=0;k<4;k++)mesh(new THREE.BoxGeometry(w*.75,.12,w*.75),mat(0xb6c4d1,.8),b.position.x,h*(.2+k*.18),z+w*.51)}
-function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);mesh(new THREE.CylinderGeometry(.25*s,.42*s,3*s,8),mat(0x6a4934),0,1.5*s,0,g);for(let k=0;k<3;k++)mesh(new THREE.ConeGeometry((2.3-k*.35)*s,3*s,9),mat([0x246e46,0x2d8050,0x3b9259][k]),0,(3+k*1.35)*s,0,g);scene.add(g)}
-for(let i=0;i<95;i++){let x=(Math.random()<.5?-1:1)*(14+Math.random()*115),z=-Math.random()*470;tree(x,z,.55+Math.random()*1.5)}
-// Wildflowers and grass tufts as small color accents beside the trail.
-for(let i=0;i<230;i++){const x=(Math.random()<.5?-1:1)*(11+Math.random()*60),z=-Math.random()*400;const tuft=mesh(new THREE.ConeGeometry(.12+Math.random()*.16,.55+Math.random()*.5,5),mat([0x8dbb55,0xd1c56c,0x7cae65][i%3],1),x,.25,z);tuft.rotation.z=(Math.random()-.5)*.4}
-// Low shrubs and fern-like clumps fill the banks without covering the ride line.
-const shrubMats=[mat(0x285f3b,1),mat(0x347647,1),mat(0x477f42,1)];
-for(let i=0;i<145;i++){const side=Math.random()<.5?-1:1,x=side*(12+Math.random()*72),z=-Math.random()*420,g=new THREE.Group();g.position.set(x,0,z);for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(.65+Math.random()*.55,1),shrubMats[(i+j)%3]);puff.position.set((Math.random()-.5)*1.3,.35+Math.random()*.35,(Math.random()-.5)*1.1);puff.scale.y=.7;puff.castShadow=true;g.add(puff)}scene.add(g)}
-// A few larger fern fans make the trail edges read as a living landscape.
-for(let i=0;i<72;i++){const side=Math.random()<.5?-1:1,x=side*(10+Math.random()*28),z=-Math.random()*390,base=new THREE.Group();base.position.set(x,0,z);for(let k=0;k<5;k++){const blade=mesh(new THREE.ConeGeometry(.12,.95,5),mat(k%2?0x43894b:0x5b9c50,1),Math.cos(k*1.25)*.35,.43,Math.sin(k*1.25)*.35,base);blade.rotation.z=Math.cos(k*1.25)*.42;blade.rotation.x=Math.sin(k*1.25)*.35}scene.add(base)}
+// Instanced vegetation: dense scenery with low draw-call count on phones.
+function putInstance(inst,x,y,z,sx,sy=sx,sz=sx,rz=0){const d=new THREE.Object3D();d.position.set(x,y,z);d.rotation.z=rz;d.scale.set(sx,sy,sz);d.updateMatrix();inst.setMatrixAt(inst.count++,d.matrix)}
+const trunkInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.42,3,7),mat(0x6a4934),95),canopyInst=[0x246e46,0x2d8050,0x3b9259].map((c,k)=>new THREE.InstancedMesh(new THREE.ConeGeometry(2.3-k*.35,3,7),mat(c),95));
+for(let i=0;i<95;i++){const x=(Math.random()<.5?-1:1)*(14+Math.random()*115),z=-Math.random()*470,sc=.55+Math.random()*1.5;putInstance(trunkInst,x,1.5*sc,z,sc,sc,sc);for(let k=0;k<3;k++)putInstance(canopyInst[k],x,(3+k*1.35)*sc,z,sc,sc,sc)}
+trunkInst.instanceMatrix.needsUpdate=true;scene.add(trunkInst);canopyInst.forEach(o=>{o.instanceMatrix.needsUpdate=true;scene.add(o)});
+const flowerInst=new THREE.InstancedMesh(new THREE.ConeGeometry(.15,.8,5),mat(0x9cba62,1),230);
+for(let i=0;i<230;i++){const x=(Math.random()<.5?-1:1)*(11+Math.random()*60),z=-Math.random()*400;putInstance(flowerInst,x,.35,z,.8+Math.random()*.7,.8+Math.random()*.7,.8+Math.random()*.7,(Math.random()-.5)*.4)}flowerInst.instanceMatrix.needsUpdate=true;scene.add(flowerInst);
+const shrubInst=[0x285f3b,0x347647,0x477f42].map(c=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.85,1),mat(c,1),145));
+for(let i=0;i<145;i++){const x=(Math.random()<.5?-1:1)*(12+Math.random()*72),z=-Math.random()*420;for(let j=0;j<3;j++)putInstance(shrubInst[j],x+(Math.random()-.5)*1.3,.55+Math.random()*.35,z+(Math.random()-.5)*1.1,.65+Math.random()*.55,.5+Math.random()*.4,.65+Math.random()*.55)}
+shrubInst.forEach(o=>{o.instanceMatrix.needsUpdate=true;scene.add(o)});
+const fernInst=[0,1,2,3,4].map(k=>new THREE.InstancedMesh(new THREE.ConeGeometry(.12,.95,5),mat(k%2?0x43894b:0x5b9c50,1),72));
+for(let i=0;i<72;i++){const x=(Math.random()<.5?-1:1)*(10+Math.random()*28),z=-Math.random()*390;for(let k=0;k<5;k++)putInstance(fernInst[k],x+Math.cos(k*1.25)*.35,.43,z+Math.sin(k*1.25)*.35,.9,1,1,Math.cos(k*1.25)*.42)}
+fernInst.forEach(o=>{o.instanceMatrix.needsUpdate=true;scene.add(o)});
 const coins=[];for(let i=0;i<24;i++){const c=mesh(new THREE.TorusGeometry(.48,.12,10,22),gold,(i%2?6:-6),1.25,-14-i*9);c.rotation.x=Math.PI/2;coins.push(c)}
 // Detailed, original procedural sport motorcycle model (no external model dependency).
 const bike=new THREE.Group();scene.add(bike);bike.position.set(0,.14,12);
@@ -118,27 +122,29 @@ function refreshCharacter(){hairMat.color.setHex(hairColors[hairColor]);skinMat.
 const touchDevice=()=>('ontouchstart'in window)||navigator.maxTouchPoints>0||innerWidth<=1024;
 function updateMobileControls(){mobile.style.display=active&&!paused&&touchDevice()?'block':'none';}
 function award(n){cash+=n;cashEl.textContent=cash}
-function page(name){document.querySelectorAll('#menu .page').forEach(p=>p.classList.remove('active'));$(name+'Page').classList.add('active')}
+function page(name){document.querySelectorAll('#menu .page').forEach(p=>p.classList.remove('active'));const target=$(name+'Page');if(target)target.classList.add('active')}
 function showMenu(){menu.style.display='grid';hud.style.display='none';active=false;paused=false;updateMobileControls();page('home')}
-function start(){active=true;paused=false;menu.style.display='none';hud.style.display='block';updateMobileControls();$('tip').textContent=touchDevice()?'◀ ▶ • ГАЗ • ПРЫЖОК • ТРЮК':'WASD / стрелки • SHIFT — BOOST • Q/E — трюки'}
+function start(){active=true;paused=false;menu.style.display='none';hud.style.display='block';$('play').textContent='▶ НАЧАТЬ ЗАЕЗД';updateMobileControls();$('tip').textContent=touchDevice()?'◀ ▶ • ГАЗ • ПРЫЖОК • ТРЮК':'WASD / стрелки • SHIFT — BOOST • Q/E — трюки'}
 $('play').onclick=start;
 $('pause').onclick=()=>{paused=!paused;if(paused){menu.style.display='grid';hud.style.display='none';page('home');$('play').textContent='▶ ПРОДОЛЖИТЬ'}else start();updateMobileControls()};
 $('garage').onclick=()=>page('garage');$('settings').onclick=()=>page('settings');$('chatly').onclick=()=>page('chatly');document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>page('home'));
-$('bikeColor').onclick=()=>{bikeColor=(bikeColor+1)%4;cyan.color.set([0x16b8f4,0xff3f57,0x9b67ff,0x37d68a][bikeColor]);$('bikeColor').textContent=['🎨 CYAN EDITION','🎨 RED EDITION','🎨 PURPLE EDITION','🎨 GREEN EDITION'][bikeColor]};
-$('hairStyle').onclick=()=>{hairStyle=(hairStyle+1)%3;refreshCharacter();$('hairStyle').textContent=['💇 Причёска: короткая','💇 Причёска: чёлка','💇 Причёска: боковая'][hairStyle]};
-$('hairColor').onclick=()=>{hairColor=(hairColor+1)%hairColors.length;refreshCharacter();$('hairColor').textContent='🎨 Цвет волос: '+['тёмный','чёрный','каштановый','русый','фиолетовый','красный'][hairColor]};
-$('skinTone').onclick=()=>{skinTone=(skinTone+1)%skinColors.length;refreshCharacter();$('skinTone').textContent='🙂 Тон кожи: '+(skinTone+1)+' / 4'};
-$('outfitColor').onclick=()=>{outfitColor=(outfitColor+1)%outfitColors.length;refreshCharacter();$('outfitColor').textContent='🧥 Одежда: '+(outfitColor+1)+' / 5'};
-$('helmetToggle').onclick=()=>{helmetOn=!helmetOn;refreshCharacter();$('helmetToggle').textContent=helmetOn?'🪖 Шлем: надет':'🪖 Шлем: снят'};
-refreshCharacter();
+$('bikeColor').onclick=()=>{bikeColor=(bikeColor+1)%4;cyan.color.set([0x16b8f4,0xff3f57,0x9b67ff,0x37d68a][bikeColor]);$('bikeColor').textContent=['🎨 CYAN EDITION','🎨 RED EDITION','🎨 PURPLE EDITION','🎨 GREEN EDITION'][bikeColor]};saveAppearance();
+$('hairStyle').onclick=()=>{hairStyle=(hairStyle+1)%3;refreshCharacter();$('hairStyle').textContent=['💇 Причёска: короткая','💇 Причёска: чёлка','💇 Причёска: боковая'][hairStyle]};saveAppearance();
+$('hairColor').onclick=()=>{hairColor=(hairColor+1)%hairColors.length;refreshCharacter();$('hairColor').textContent='🎨 Цвет волос: '+['тёмный','чёрный','каштановый','русый','фиолетовый','красный'][hairColor]};saveAppearance();
+$('skinTone').onclick=()=>{skinTone=(skinTone+1)%skinColors.length;refreshCharacter();$('skinTone').textContent='🙂 Тон кожи: '+(skinTone+1)+' / 4'};saveAppearance();
+$('outfitColor').onclick=()=>{outfitColor=(outfitColor+1)%outfitColors.length;refreshCharacter();$('outfitColor').textContent='🧥 Одежда: '+(outfitColor+1)+' / 5'};saveAppearance();
+$('helmetToggle').onclick=()=>{helmetOn=!helmetOn;refreshCharacter();$('helmetToggle').textContent=helmetOn?'🪖 Шлем: надет':'🪖 Шлем: снят'};saveAppearance();
+function saveAppearance(){try{localStorage.setItem('illegalBikesAppearance',JSON.stringify({hairStyle,hairColor,skinTone,outfitColor,helmetOn,bikeColor}))}catch{}}
+function loadAppearance(){try{const p=JSON.parse(localStorage.getItem('illegalBikesAppearance')||'null');if(!p)return;hairStyle=Number.isInteger(p.hairStyle)?THREE.MathUtils.clamp(p.hairStyle,0,2):0;hairColor=Number.isInteger(p.hairColor)?THREE.MathUtils.clamp(p.hairColor,0,hairColors.length-1):0;skinTone=Number.isInteger(p.skinTone)?THREE.MathUtils.clamp(p.skinTone,0,skinColors.length-1):0;outfitColor=Number.isInteger(p.outfitColor)?THREE.MathUtils.clamp(p.outfitColor,0,outfitColors.length-1):0;helmetOn=p.helmetOn!==false;bikeColor=Number.isInteger(p.bikeColor)?THREE.MathUtils.clamp(p.bikeColor,0,3):0;cyan.color.set([0x16b8f4,0xff3f57,0x9b67ff,0x37d68a][bikeColor]);}catch{}}
+loadAppearance();refreshCharacter();
 $('cameraMode').onclick=()=>{cameraMode=(cameraMode+1)%2;$('cameraMode').textContent=cameraMode?'🎥 Камера: близко':'🎥 Камера: следование'};
 $('orientInfo').onclick=()=>alert('Игра поддерживает вертикальный и горизонтальный экран. Просто поверни телефон — камера и кнопки автоматически перестроятся.');
 $('chatlyOpen').onclick=()=>window.open('https://dimonix-developer.github.io/chatly-id/','_blank','noopener');
 $('tip').textContent='WASD / стрелки • SHIFT — BOOST • Q/E — трюки';
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();const key=k===' '?'space':k;if((key==='q'||key==='e')&&!keys[key])trickRequest=key;if(key==='space'&&!keys[key])jumpRequest=true;keys[key]=true});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k===' '?'space':k]=false});
-document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);if((k==='q'||k==='e')&&!keys[k])trickRequest=k;if(k==='space'&&!keys[k])jumpRequest=true;keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())});
-addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
+document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();if(keys[k])return;try{el.setPointerCapture(e.pointerId)}catch{}el.classList.add('pressed');if((k==='q'||k==='e')&&!keys[k])trickRequest=k;if(k==='space'&&!keys[k])jumpRequest=true;keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false;el.classList.remove('pressed')};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())});
+addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);document.querySelectorAll('.touch').forEach(el=>el.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
 function connectMultiplayer(){const url=window.CHATLY_WS_URL;if(!url)return;try{roomSocket=new WebSocket(url);roomSocket.onopen=()=>{roomEl.textContent='Онлайн';roomSocket.send(JSON.stringify({type:'join',name:'Rider'}))};roomSocket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='players')d.players.forEach(p=>{if(p.id===d.self)return;let o=remote[p.id];if(!o){o=new THREE.Group();mesh(new THREE.BoxGeometry(.35,.8,.35),mat(0x8b7bff),0,1,0,o);scene.add(o);remote[p.id]=o}o.position.set(p.x,p.y,p.z)})};roomSocket.onclose=()=>roomEl.textContent='Офлайн'}catch{}}
 connectMultiplayer();
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;
