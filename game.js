@@ -24,7 +24,7 @@ const terrainGeo=new THREE.BufferGeometry(),terrainVerts=[],terrainUvs=[],terrai
 const terrainN=110,terrainSize=650;
 for(let iz=0;iz<=terrainN;iz++){for(let ix=0;ix<=terrainN;ix++){
  const x=(ix/terrainN-.5)*terrainSize,z=(iz/terrainN-.5)*terrainSize;
- const edgeFactor=THREE.MathUtils.smoothstep(Math.abs(x),10,34);
+ const edgeFactor=THREE.MathUtils.smoothstep(Math.abs(x),112,158);
  const hills=edgeFactor*(1.8+Math.sin(x*.055+z*.018)*2.1+Math.cos(z*.035-x*.025)*2.8+Math.sin(z*.09)*.8);
  terrainVerts.push(x,-.18+Math.max(-.4,hills),z);terrainUvs.push(ix/terrainN*8,iz/terrainN*8);
  if(ix<terrainN&&iz<terrainN){const a=iz*(terrainN+1)+ix,b=a+1,c=a+terrainN+1,d=c+1;terrainIndices.push(a,c,b,b,c,d)}
@@ -43,6 +43,38 @@ const asphaltMat=new THREE.MeshStandardMaterial({color:0x303943,roughness:.92,si
 const asphaltTrail=new THREE.Mesh(trailGeo.clone(),asphaltMat);asphaltTrail.scale.set(.88,1,1);asphaltTrail.visible=false;asphaltTrail.receiveShadow=true;scene.add(asphaltTrail);
 const laneMarks=[];for(let n=0;n<45;n++){const z=25-n*6.1,cx=Math.sin(z*.012)*3.2;const mark=mesh(new THREE.BoxGeometry(.22,.035,2.8),mat(0xe9edf0,.8),cx,.055,z);mark.visible=false;laneMarks.push(mark)}
 const roadEdges=[];for(const side of [-1,1]){const edge=mesh(new THREE.BoxGeometry(.18,.12,300),mat(0xe5e9ec,.8),side*7.05,.08,-112);edge.visible=false;roadEdges.push(edge)}
+// Expanded free-roam city map: a wide connected street grid, districts and buildings.
+const cityRoadMat=new THREE.MeshStandardMaterial({color:0x303943,roughness:.96});
+const cityMarkMat=mat(0xdce3e8,.85);
+const cityRoads=new THREE.Group();scene.add(cityRoads);
+const verticalRoads=[-112,-56,0,56,112],horizontalRoads=[-252,-168,-84,0,84,168,252];
+for(const x of verticalRoads){
+ const road=mesh(new THREE.BoxGeometry(13,.08,610),cityRoadMat,x,.035,0,cityRoads);
+ for(let z=-285;z<=285;z+=18)mesh(new THREE.BoxGeometry(.22,.025,7),cityMarkMat,x,.09,z,cityRoads);
+}
+for(const z of horizontalRoads){
+ mesh(new THREE.BoxGeometry(610,.08,13),cityRoadMat,0,.04,z,cityRoads);
+ for(let x=-285;x<=285;x+=18)mesh(new THREE.BoxGeometry(7,.025,.22),cityMarkMat,x,.095,z,cityRoads);
+}
+// Buildings are instanced to keep the large map efficient on phones.
+const buildingGeo=new THREE.BoxGeometry(1,1,1);
+const buildingMaterials=[0x8293a2,0xb0a18d,0x657d8d,0x9babb4,0x786f70].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+const buildingBatches=buildingMaterials.map(m=>new THREE.InstancedMesh(buildingGeo,m,110));
+const buildingCounts=buildingBatches.map(()=>0);
+const buildingDummy=new THREE.Object3D();
+let buildingSeed=9173;const rand=()=>{buildingSeed=(buildingSeed*1664525+1013904223)>>>0;return buildingSeed/4294967296};
+for(let bx=-3;bx<=3;bx++)for(let bz=-3;bz<=3;bz++){
+ const cx=bx*56+28,cz=bz*84+42;
+ for(let j=0;j<2;j++){
+  const x=cx+(j?13:-13)+(rand()-.5)*5,z=cz+(rand()-.5)*42;
+  if(Math.abs(x)<17&&Math.abs(z)<22)continue;
+  const h=7+rand()*22,w=8+rand()*8,d=9+rand()*12,mi=Math.floor(rand()*buildingBatches.length),batch=buildingBatches[mi],idx=buildingCounts[mi]++;
+  if(idx>=batch.instanceMatrix.count)continue;
+  buildingDummy.position.set(x,h/2+.08,z);buildingDummy.scale.set(w,h,d);buildingDummy.rotation.y=(rand()-.5)*.12;buildingDummy.updateMatrix();batch.setMatrixAt(idx,buildingDummy.matrix);
+ }
+}
+buildingBatches.forEach((b,i)=>{b.count=buildingCounts[i];b.instanceMatrix.needsUpdate=true;scene.add(b)});
+
 // Dirt launch ramps placed along the route.
 function addRamp(z,x=0){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-5,0,3.5,5,0,3.5,-5,2.4,-3.5,5,2.4,-3.5,-5,0,-3.5,5,0,-3.5],3));geo.setIndex([0,2,1,1,2,3,0,4,2,1,3,5,0,1,4,1,5,4,4,5,2,5,3,2]);geo.computeVertexNormals();const ramp=mesh(geo,new THREE.MeshStandardMaterial({color:0x795438,roughness:1,side:THREE.DoubleSide}),x,.015,z);ramp.castShadow=true;ramp.receiveShadow=true}
 const rampLocations=[{z:-42,x:-1,used:false},{z:-112,x:2,used:false},{z:-188,x:-2,used:false}];
@@ -161,7 +193,7 @@ let last=performance.now();function loop(now){requestAnimationFrame(loop);const 
 if(active&&!paused){
 const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift,steer=(r?1:0)-(l?1:0);
 if(f)v+=17*dt;if(b)v-=26*dt;v*=Math.pow(.991,dt*60);v=Math.max(-6,Math.min(fast&&boost>0?29:22,v));if(fast&&boost>0)boost=Math.max(0,boost-19*dt);else boost=Math.min(100,boost+10*dt);
-bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-8.2,Math.min(8.2,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}if(airY>0)wasAirborne=true;else if(wasAirborne){wasAirborne=false;for(let n=0;n<24;n++){const id=(Math.random()*particleCount)|0;particleLife[id]=1;particlePositions[id*3]=bike.position.x+(Math.random()-.5)*2.4;particlePositions[id*3+1]=.12+Math.random()*.35;particlePositions[id*3+2]=bike.position.z+(Math.random()-.5)*2;}}bike.position.y=.14+airY;
+bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=gameMode==='race'?Math.max(-8.2,Math.min(8.2,bike.position.x)):Math.max(-142,Math.min(142,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}if(airY>0)wasAirborne=true;else if(wasAirborne){wasAirborne=false;for(let n=0;n<24;n++){const id=(Math.random()*particleCount)|0;particleLife[id]=1;particlePositions[id*3]=bike.position.x+(Math.random()-.5)*2.4;particlePositions[id*3+1]=.12+Math.random()*.35;particlePositions[id*3+2]=bike.position.z+(Math.random()-.5)*2;}}bike.position.y=.14+airY;
 for(const ramp of rampLocations){if(!ramp.used&&Math.abs(bike.position.z-ramp.z)<1.9&&Math.abs(bike.position.x-ramp.x)<7&&Math.abs(v)>8&&airY===0){airVy=9.3;ramp.used=true;award(10);}}
 if(bike.position.z>rampLocations[0].z+18){rampLocations.forEach(r=>r.used=false)}
 exhaustGlow.visible=!!fast&&boost>0;exhaustGlow.scale.z=1.2+Math.random()*.9;particleMat.color.set(fast&&boost>0?0x9beaff:0xe6c79c);
@@ -169,13 +201,13 @@ if(Math.abs(v)>4&&airY<.1){for(let n=0;n<3;n++){const id=(Math.random()*particle
 for(let i=0;i<particleCount;i++){if(particleLife[i]>0){particleLife[i]-=dt*1.6;particlePositions[i*3+1]+=.8*dt;particlePositions[i*3+2]+=Math.abs(v)*dt*.32;}}
 particleGeo.attributes.position.needsUpdate=true;
 $('speed').textContent=Math.round(Math.abs(v)*3.6);$('speedFill').style.width=Math.min(100,Math.abs(v)/29*100)+'%';
-if(Math.abs(bike.position.x)>7.8){crashAndRespawn()}
+if(gameMode==='free'&&Math.abs(bike.position.x)>141){crashAndRespawn()}
 for(let q=projectiles.length-1;q>=0;q--){const shot=projectiles[q];shot.position.z-=85*dt;shot.userData.life-=dt;let removed=false;for(const t of targets){if(t.active&&Math.abs(shot.position.z-t.plate.position.z)<1.1&&Math.abs(shot.position.x-t.plate.position.x)<1.1){t.active=false;t.base.visible=false;t.plate.visible=false;award(15);scene.remove(shot);projectiles.splice(q,1);removed=true;break}}if(!removed&&shot.userData.life<=0){scene.remove(shot);projectiles.splice(q,1)}}
 if(gameMode==='race'&&!raceFinished&&bike.position.z<=-195){raceFinished=true;roomEl.textContent='ФИНИШ! +100 монет';award(100);active=false;setTimeout(()=>{bike.position.set(0,.14,12);v=0;active=true;roomEl.textContent='Новая гонка'},2200)}
 if(!trick&&trickRequest&&airY>.15&&Math.abs(v)>5){trick={kind:trickRequest,t:0,duration:1.05};trickRequest=''}else if(trickRequest)trickRequest='';
 if(trick){trick.t+=dt;const p=Math.min(1,trick.t/trick.duration),angle=p*Math.PI*2;bike.rotation.z=trick.kind==='q'?angle:0;bike.rotation.x=trick.kind==='e'?angle:Math.sin(p*Math.PI)*-.18;rider.rotation.x=trick.kind==='e'?Math.sin(p*Math.PI)*-.6:0;if(p>=1){if(airY>.12){trickScore+=Math.round(Math.abs(v)*12);$('trickScore').textContent='Трюки: '+trickScore;award(25)}trick=null;bike.rotation.x=0;bike.rotation.z=0;rider.rotation.set(0,0,0)}}
 else {bike.rotation.x=THREE.MathUtils.lerp(bike.rotation.x,0,dt*4);bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);rider.rotation.x=THREE.MathUtils.lerp(rider.rotation.x,0,dt*4);rider.rotation.z=THREE.MathUtils.lerp(rider.rotation.z,-steer*.12,dt*5)}
-if(bike.position.z<-210&&gameMode==='free'){bike.position.z=20;bike.position.x=0;bike.position.y=.14;airY=0;airVy=0;trick=null;bike.rotation.set(0,0,0);rider.rotation.set(0,0,0);rampLocations.forEach(r=>r.used=false)}
+if(bike.position.z<-285&&gameMode==='free'){bike.position.z=275;bike.position.y=.14;airY=0;airVy=0;trick=null;bike.rotation.set(0,0,0);rider.rotation.set(0,0,0);rampLocations.forEach(r=>r.used=false)}
 coins.forEach(c=>{if(Math.abs(c.position.z-bike.position.z)<1.8&&Math.abs(c.position.x-bike.position.x)<1.8){award(5);c.position.z=bike.position.z-150}});
 sendTimer+=dt;if(roomSocket&&roomSocket.readyState===1&&sendTimer>.08){sendTimer=0;roomSocket.send(JSON.stringify({type:'move',x:bike.position.x,y:bike.position.y,z:bike.position.z}))}
 }
