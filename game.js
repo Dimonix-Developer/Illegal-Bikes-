@@ -24,9 +24,9 @@ const cashEl=document.getElementById('cash'),roomEl=document.getElementById('roo
 function award(n){cash+=n;cashEl.textContent=cash}
 
 document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';mobile.style.display=innerWidth<=780?'block':'none';document.getElementById('play').textContent='▶ ИГРАТЬ'};
-document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • STUNT • RIDE'};
+document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • RIDE • RACE'};
 document.getElementById('garage').onclick=()=>alert('Гараж: новые велосипеды и мотоциклы добавим в следующем обновлении.');
-document.getElementById('settings').onclick=()=>alert('Управление: WASD / стрелки, Space — прыжок, Shift — boost. Для онлайн-игры нужен адрес сервера.');
+document.getElementById('settings').onclick=()=>alert('Управление: WASD / стрелки, Shift — boost. Для онлайн-игры нужен адрес сервера.');
 document.getElementById('chatly').onclick=()=>alert('Chatly ID подключим после настройки безопасного OAuth/returnUrl. Не вводи пароль Chatly ID в этой демоверсии.');
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up)});
@@ -37,10 +37,8 @@ connectMultiplayer();
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;
 if(active&&!paused){const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift;v+=(f?12:0)-(b?8:0);v*=Math.pow(.985,dt*60);v=Math.max(-7,Math.min(fast&&boost>0?26:18,v));if(fast&&boost>0)boost=Math.max(0,boost-20*dt);else boost=Math.min(100,boost+9*dt);
 bike.position.z-=v*dt;bike.position.x+=((r?1:0)-(l?1:0))*Math.max(4,Math.abs(v))*.4*dt;bike.position.x=Math.max(-32,Math.min(32,bike.position.x));bike.rotation.y=THREE.MathUtils.lerp(bike.rotation.y,(l?-.3:0)+(r?.3:0),dt*5);wheels.forEach(w=>w.rotation.x+=v*dt*2);
-if(air){vy-=18*dt;bike.position.y+=vy*dt;bike.rotation.z+=((l?1:0)-(r?1:0))*dt*2;spin+=v*dt;if(Math.abs(spin)>Math.PI*2){award(30);spin=0}}
-if(bike.position.y<=0){if(air&&Math.abs(vy)>4)award(15);bike.position.y=0;vy=0;air=false;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,0,dt*4)}
-if(bike.position.z<-9&&bike.position.z>-24&&bike.position.y<.4&&v>5){vy=8+v*.15;air=true}
 if(bike.position.z<-160){bike.position.z=20;bike.position.x=0}
+coins.forEach(c=>{if(Math.abs(c.position.z-bike.position.z)<1.8&&Math.abs(c.position.x-bike.position.x)<1.8){award(5);c.position.z=bike.position.z-120}});
 sendTimer+=dt;if(roomSocket&&roomSocket.readyState===1&&sendTimer>.08){sendTimer=0;roomSocket.send(JSON.stringify({type:'move',x:bike.position.x,y:bike.position.y,z:bike.position.z}))}
 }
 camera.position.lerp(new THREE.Vector3(bike.position.x,6,bike.position.z+13),1-Math.pow(.001,dt));camera.lookAt(bike.position.x,2.2,bike.position.z+7);renderer.render(scene,camera)}
