@@ -1,0 +1,6 @@
+{
+  "appId": "com.chatly.game3d",
+  "appName": "Chatly 3D",
+  "webDir": ".",
+  "server": { "androidScheme": "https" }
+}
