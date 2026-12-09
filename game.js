@@ -9,9 +9,16 @@ const bikePattern=canvasTex((c,w,h)=>{c.fillStyle='#e9f4f8';c.fillRect(0,0,w,h);
 function mesh(g,m,x=0,y=0,z=0,p=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 function between(a,b,r,m,p){const d=new THREE.Vector3().subVectors(b,a),o=mesh(new THREE.CylinderGeometry(r,r,d.length(),10),m,0,0,0,p);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o}
 function canvasTex(draw,repeatX=1,repeatY=1){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');draw(x,c.width,c.height);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
-const roadTex=canvasTex((c,w,h)=>{c.fillStyle='#76543a';c.fillRect(0,0,w,h);for(let i=0;i<2200;i++){const v=75+Math.random()*38;c.fillStyle='rgba('+v+','+(v*.78)+','+(v*.58)+',.2)';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*2)}for(let i=0;i<40;i++){c.strokeStyle='rgba(15,18,22,.16)';c.lineWidth=1+Math.random()*2;c.beginPath();c.moveTo(Math.random()*w,Math.random()*h);c.lineTo(Math.random()*w,Math.random()*h);c.stroke()}},2,10);
-const grassTex=canvasTex((c,w,h)=>{c.fillStyle='#3d8050';c.fillRect(0,0,w,h);for(let i=0;i<4000;i++){c.fillStyle=['#387747','#4a9157','#579c60','#2f6d42'][Math.random()*4|0];c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3)}},8,8);
-const grassMat=new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:.88});
+const roadTex=canvasTex((c,w,h)=>{c.fillStyle='#79563a';c.fillRect(0,0,w,h);
+ for(let i=0;i<7000;i++){const v=65+Math.random()*95;c.fillStyle='rgba('+v+','+(v*.72)+','+(v*.48)+','+(.08+Math.random()*.2)+')';const r=1+Math.random()*4;c.fillRect(Math.random()*w,Math.random()*h,r,r*.7)}
+ for(let y=0;y<h;y+=34){c.strokeStyle='rgba(42,27,17,.22)';c.lineWidth=2;c.beginPath();c.moveTo(0,y+Math.random()*12);c.lineTo(w,y+Math.random()*12);c.stroke()}
+ for(let x of [105,405]){c.strokeStyle='rgba(35,25,19,.25)';c.lineWidth=13;c.beginPath();c.moveTo(x,0);c.lineTo(x+Math.random()*12-6,h);c.stroke()}
+ for(let i=0;i<95;i++){c.fillStyle='rgba(35,25,17,.18)';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*9,1+Math.random()*4,Math.random(),0,Math.PI*2);c.fill()}
+},2,10);
+const grassTex=canvasTex((c,w,h)=>{c.fillStyle='#397a49';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){c.fillStyle=['#28683c','#3d854b','#4d9657','#5ba05d','#347443'][Math.random()*5|0];c.globalAlpha=.35+Math.random()*.55;const x=Math.random()*w,y=Math.random()*h;c.fillRect(x,y,1+Math.random()*3,2+Math.random()*5)}c.globalAlpha=1;for(let i=0;i<150;i++){c.fillStyle='rgba(205,190,115,.35)';c.fillRect(Math.random()*w,Math.random()*h,1,2)}},8,8);
+const grassMat=new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:1});
+const rockTex=canvasTex((c,w,h)=>{c.fillStyle='#777b75';c.fillRect(0,0,w,h);for(let i=0;i<3200;i++){const q=70+Math.random()*120;c.fillStyle='rgba('+q+','+q+','+q+',.25)';c.beginPath();c.arc(Math.random()*w,Math.random()*h,1+Math.random()*8,0,Math.PI*2);c.fill()}},1,1);
+const rockMat=new THREE.MeshStandardMaterial({map:rockTex,roughness:.96});
 // Rolling open-world terrain: a flatter rideable corridor with low-poly hills around it.
 const terrainGeo=new THREE.BufferGeometry(),terrainVerts=[],terrainIndices=[];
 const terrainN=110,terrainSize=650;
@@ -34,12 +41,20 @@ const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new T
 const trail= new THREE.Mesh(trailGeo,roadMat);trail.material.side=THREE.DoubleSide;trail.receiveShadow=true;scene.add(trail);
 // Dirt launch ramps placed along the route.
 function addRamp(z,x=0){const shape=new THREE.Shape();shape.moveTo(-5,0);shape.lineTo(-5,0.12);shape.lineTo(5,2.4);shape.lineTo(5,0);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.12,bevelThickness:.08});geo.translate(0,0,-3.5);const ramp=mesh(geo,new THREE.MeshStandardMaterial({color:0x795438,roughness:1}),x,.0,z);ramp.castShadow=true}
+const rampLocations=[{z:-42,x:-1,used:false},{z:-112,x:2,used:false},{z:-188,x:-2,used:false}];
 addRamp(-42,-1);addRamp(-112,2);addRamp(-188,-2);
-// Distant mountain silhouettes frame the open field.
-for(let i=0;i<18;i++){const side=i%2?1:-1,x=side*(78+Math.random()*95),z=-150-Math.random()*280,h=22+Math.random()*48;const mountain=mesh(new THREE.ConeGeometry(18+Math.random()*18,h,5),mat(i%2?0x71899a:0x8298a7,.96),x,h*.34,z);mountain.rotation.y=Math.random()*Math.PI}
+// Distant mountain silhouettes and rocky outcrops.
+for(let i=0;i<26;i++){const side=i%2?1:-1,x=side*(72+Math.random()*125),z=-120-Math.random()*360,h=20+Math.random()*55;const mountain=mesh(new THREE.ConeGeometry(17+Math.random()*23,h,5),mat(i%2?0x71899a:0x8298a7,.96),x,h*.34,z);mountain.rotation.y=Math.random()*Math.PI}
+for(let i=0;i<48;i++){const x=(Math.random()<.5?-1:1)*(17+Math.random()*85),z=-Math.random()*430,s=.5+Math.random()*1.8;const rock=mesh(new THREE.DodecahedronGeometry(s,0),rockMat,x,s*.55,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.scale.set(1.3,.7,1)}
+// Soft stylized clouds and a warm sun disk enrich the distant sky.
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.83});
+for(let i=0;i<22;i++){const cloud=new THREE.Group();const x=(Math.random()-.5)*310,y=38+Math.random()*42,z=-100-Math.random()*350;for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3+Math.random()*3,10,8),cloudMat);puff.position.set((j-2)*3,Math.random()*1.8,Math.random()*2);puff.scale.y=.48;cloud.add(puff)}cloud.position.set(x,y,z);scene.add(cloud)}
+const sunDisc=mesh(new THREE.SphereGeometry(8,24,16),new THREE.MeshBasicMaterial({color:0xffe6ae}),-105,65,-260);sunDisc.castShadow=false;sunDisc.receiveShadow=false;
 for(let i=0;i<34;i++){const x=(Math.random()-.5)*250,z=-180-Math.random()*350,h=8+Math.random()*28,w=5+Math.random()*9;const b=mesh(new THREE.BoxGeometry(w,h,w),mat([0x647d92,0x8198ad,0x51677e,0x8a9eaf][i%4],.9),(Math.abs(x)<20?Math.sign(x)* (22+Math.random()*30):x),h/2,z);for(let k=0;k<4;k++)mesh(new THREE.BoxGeometry(w*.75,.12,w*.75),mat(0xb6c4d1,.8),b.position.x,h*(.2+k*.18),z+w*.51)}
 function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);mesh(new THREE.CylinderGeometry(.25*s,.42*s,3*s,8),mat(0x6a4934),0,1.5*s,0,g);for(let k=0;k<3;k++)mesh(new THREE.ConeGeometry((2.3-k*.35)*s,3*s,9),mat([0x246e46,0x2d8050,0x3b9259][k]),0,(3+k*1.35)*s,0,g);scene.add(g)}
-for(let i=0;i<60;i++){let x=(Math.random()<.5?-1:1)*(14+Math.random()*100),z=-Math.random()*430;tree(x,z,.65+Math.random()*1.25)}
+for(let i=0;i<95;i++){let x=(Math.random()<.5?-1:1)*(14+Math.random()*115),z=-Math.random()*470;tree(x,z,.55+Math.random()*1.5)}
+// Wildflowers and grass tufts as small color accents beside the trail.
+for(let i=0;i<230;i++){const x=(Math.random()<.5?-1:1)*(11+Math.random()*60),z=-Math.random()*400;const tuft=mesh(new THREE.ConeGeometry(.12+Math.random()*.16,.55+Math.random()*.5,5),mat([0x8dbb55,0xd1c56c,0x7cae65][i%3],1),x,.25,z);tuft.rotation.z=(Math.random()-.5)*.4}
 const coins=[];for(let i=0;i<24;i++){const c=mesh(new THREE.TorusGeometry(.48,.12,10,22),gold,(i%2?6:-6),1.25,-14-i*9);c.rotation.x=Math.PI/2;coins.push(c)}
 // Detailed, original procedural sport motorcycle model (no external model dependency).
 const bike=new THREE.Group();scene.add(bike);bike.position.set(0,0,12);
@@ -80,6 +95,13 @@ mesh(new THREE.SphereGeometry(.25,18,14),helmetMat,0,2.25,-.36,rider);
 mesh(new THREE.SphereGeometry(.19,16,10),glass,0,2.25,-.52,rider).scale.set(1,.62,.35);
 between(new THREE.Vector3(-.22,1.88,-.25),new THREE.Vector3(-.48,1.48,-.83),.105,jacket,rider);between(new THREE.Vector3(.22,1.88,-.25),new THREE.Vector3(.48,1.48,-.83),.105,jacket,rider);
 between(new THREE.Vector3(-.17,1.45,.12),new THREE.Vector3(-.28,.92,.62),.13,pants,rider);between(new THREE.Vector3(.17,1.45,.12),new THREE.Vector3(.28,.92,.62),.13,pants,rider);
+// Lightweight dust/boost particles (single draw call, mobile-friendly).
+const particleCount=180,particlePositions=new Float32Array(particleCount*3),particleLife=new Float32Array(particleCount);
+const particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));
+const particleMat=new THREE.PointsMaterial({color:0xd9c19a,size:.42,transparent:true,opacity:.72,depthWrite:false,sizeAttenuation:true});
+const dust=new THREE.Points(particleGeo,particleMat);scene.add(dust);
+for(let i=0;i<particleCount;i++)particleLife[i]=Math.random();
+const exhaustGlow=mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x58dfff}),.38,.7,1.02,bike);exhaustGlow.scale.set(.6,.6,1.8);exhaustGlow.visible=false;
 const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={},trick=null,trickScore=0,trickRequest='',cameraMode=0,bikeColor=0,airY=0,airVy=0,jumpRequest=false,jumpCooldown=0;
 const cashEl=$('cash'),roomEl=$('room');
 const touchDevice=()=>('ontouchstart'in window)||navigator.maxTouchPoints>0||innerWidth<=1024;
@@ -107,6 +129,12 @@ if(active&&!paused){
 const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift,steer=(r?1:0)-(l?1:0);
 if(f)v+=17*dt;if(b)v-=26*dt;v*=Math.pow(.991,dt*60);v=Math.max(-6,Math.min(fast&&boost>0?29:22,v));if(fast&&boost>0)boost=Math.max(0,boost-19*dt);else boost=Math.min(100,boost+10*dt);
 bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-8.2,Math.min(8.2,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}bike.position.y=airY;
+for(const ramp of rampLocations){if(!ramp.used&&Math.abs(bike.position.z-ramp.z)<1.9&&Math.abs(bike.position.x-ramp.x)<7&&Math.abs(v)>8&&airY===0){airVy=9.3;ramp.used=true;award(10);}}
+if(bike.position.z>rampLocations[0].z+18){rampLocations.forEach(r=>r.used=false)}
+exhaustGlow.visible=!!fast&&boost>0;exhaustGlow.scale.z=1.2+Math.random()*.9;
+if(Math.abs(v)>4&&airY<.1){for(let n=0;n<3;n++){const id=(Math.random()*particleCount)|0;particleLife[id]=1;particlePositions[id*3]=bike.position.x+(Math.random()-.5)*.8;particlePositions[id*3+1]=.25+Math.random()*.4;particlePositions[id*3+2]=bike.position.z+1.1+Math.random()*.6;}}
+for(let i=0;i<particleCount;i++){if(particleLife[i]>0){particleLife[i]-=dt*1.6;particlePositions[i*3+1]+=.8*dt;particlePositions[i*3+2]+=Math.abs(v)*dt*.32;}}
+particleGeo.attributes.position.needsUpdate=true;
 $('speed').textContent=Math.round(Math.abs(v)*3.6);$('speedFill').style.width=Math.min(100,Math.abs(v)/29*100)+'%';
 if(!trick&&trickRequest&&airY>.15&&Math.abs(v)>5){trick={kind:trickRequest,t:0,duration:1.05};trickRequest=''}else if(trickRequest)trickRequest='';
 if(trick){trick.t+=dt;const p=Math.min(1,trick.t/trick.duration),angle=p*Math.PI*2;bike.rotation.z=trick.kind==='q'?angle:0;bike.rotation.x=trick.kind==='e'?angle:Math.sin(p*Math.PI)*-.18;rider.rotation.x=trick.kind==='e'?Math.sin(p*Math.PI)*-.6:0;if(p>=1){if(airY>.12){trickScore+=Math.round(Math.abs(v)*12);$('trickScore').textContent='Трюки: '+trickScore;award(25)}trick=null;bike.rotation.x=0;bike.rotation.z=0;rider.rotation.set(0,0,0)}}
