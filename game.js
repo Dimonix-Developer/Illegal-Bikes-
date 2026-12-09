@@ -40,7 +40,7 @@ for(let n=0;n<=trailSegments;n++){const z=35-n*1.35,cx=Math.sin(z*.012)*3.2;
 const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.Float32BufferAttribute(trailVerts,3));trailGeo.setAttribute('uv',new THREE.Float32BufferAttribute(trailUvs,2));trailGeo.setIndex(trailIdx);trailGeo.computeVertexNormals();
 const trail= new THREE.Mesh(trailGeo,roadMat);trail.material.side=THREE.DoubleSide;trail.receiveShadow=true;scene.add(trail);
 // Dirt launch ramps placed along the route.
-function addRamp(z,x=0){const shape=new THREE.Shape();shape.moveTo(-5,0);shape.lineTo(-5,0.12);shape.lineTo(5,2.4);shape.lineTo(5,0);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.12,bevelThickness:.08});geo.translate(0,0,-3.5);const ramp=mesh(geo,new THREE.MeshStandardMaterial({color:0x795438,roughness:1}),x,.0,z);ramp.castShadow=true}
+function addRamp(z,x=0){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-5,0,3.5,5,0,3.5,-5,2.4,-3.5,5,2.4,-3.5,-5,0,-3.5,5,0,-3.5],3));geo.setIndex([0,2,1,1,2,3,0,4,2,1,3,5,0,1,4,1,5,4,4,5,2,5,3,2]);geo.computeVertexNormals();const ramp=mesh(geo,new THREE.MeshStandardMaterial({color:0x795438,roughness:1,side:THREE.DoubleSide}),x,.015,z);ramp.castShadow=true;ramp.receiveShadow=true}
 const rampLocations=[{z:-42,x:-1,used:false},{z:-112,x:2,used:false},{z:-188,x:-2,used:false}];
 addRamp(-42,-1);addRamp(-112,2);addRamp(-188,-2);
 // Distant mountain silhouettes and rocky outcrops.
@@ -55,6 +55,11 @@ function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);mesh(new 
 for(let i=0;i<95;i++){let x=(Math.random()<.5?-1:1)*(14+Math.random()*115),z=-Math.random()*470;tree(x,z,.55+Math.random()*1.5)}
 // Wildflowers and grass tufts as small color accents beside the trail.
 for(let i=0;i<230;i++){const x=(Math.random()<.5?-1:1)*(11+Math.random()*60),z=-Math.random()*400;const tuft=mesh(new THREE.ConeGeometry(.12+Math.random()*.16,.55+Math.random()*.5,5),mat([0x8dbb55,0xd1c56c,0x7cae65][i%3],1),x,.25,z);tuft.rotation.z=(Math.random()-.5)*.4}
+// Low shrubs and fern-like clumps fill the banks without covering the ride line.
+const shrubMats=[mat(0x285f3b,1),mat(0x347647,1),mat(0x477f42,1)];
+for(let i=0;i<145;i++){const side=Math.random()<.5?-1:1,x=side*(12+Math.random()*72),z=-Math.random()*420,g=new THREE.Group();g.position.set(x,0,z);for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(.65+Math.random()*.55,1),shrubMats[(i+j)%3]);puff.position.set((Math.random()-.5)*1.3,.35+Math.random()*.35,(Math.random()-.5)*1.1);puff.scale.y=.7;puff.castShadow=true;g.add(puff)}scene.add(g)}
+// A few larger fern fans make the trail edges read as a living landscape.
+for(let i=0;i<72;i++){const side=Math.random()<.5?-1:1,x=side*(10+Math.random()*28),z=-Math.random()*390,base=new THREE.Group();base.position.set(x,0,z);for(let k=0;k<5;k++){const blade=mesh(new THREE.ConeGeometry(.12,.95,5),mat(k%2?0x43894b:0x5b9c50,1),Math.cos(k*1.25)*.35,.43,Math.sin(k*1.25)*.35,base);blade.rotation.z=Math.cos(k*1.25)*.42;blade.rotation.x=Math.sin(k*1.25)*.35}scene.add(base)}
 const coins=[];for(let i=0;i<24;i++){const c=mesh(new THREE.TorusGeometry(.48,.12,10,22),gold,(i%2?6:-6),1.25,-14-i*9);c.rotation.x=Math.PI/2;coins.push(c)}
 // Detailed, original procedural sport motorcycle model (no external model dependency).
 const bike=new THREE.Group();scene.add(bike);bike.position.set(0,.14,12);
@@ -98,9 +103,9 @@ const hairFringe=mesh(new THREE.BoxGeometry(.32,.09,.08),hairMat,0,2.32,-.55,hai
 between(new THREE.Vector3(-.22,1.88,-.25),new THREE.Vector3(-.48,1.48,-.83),.105,jacket,rider);between(new THREE.Vector3(.22,1.88,-.25),new THREE.Vector3(.48,1.48,-.83),.105,jacket,rider);
 between(new THREE.Vector3(-.17,1.45,.12),new THREE.Vector3(-.28,.92,.62),.13,pants,rider);between(new THREE.Vector3(.17,1.45,.12),new THREE.Vector3(.28,.92,.62),.13,pants,rider);
 // Lightweight dust/boost particles (single draw call, mobile-friendly).
-const particleCount=180,particlePositions=new Float32Array(particleCount*3),particleLife=new Float32Array(particleCount);
+const particleCount=260,particlePositions=new Float32Array(particleCount*3),particleLife=new Float32Array(particleCount);
 const particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));
-const particleMat=new THREE.PointsMaterial({color:0xe6c79c,size:.72,transparent:true,opacity:.82,depthWrite:false,sizeAttenuation:true});
+const particleMat=new THREE.PointsMaterial({color:0xe6c79c,size:.9,transparent:true,opacity:.86,depthWrite:false,sizeAttenuation:true});
 const dust=new THREE.Points(particleGeo,particleMat);scene.add(dust);
 for(let i=0;i<particleCount;i++)particleLife[i]=Math.random();
 const exhaustGlow=mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x58dfff}),.38,.7,1.02,bike);exhaustGlow.scale.set(.6,.6,1.8);exhaustGlow.visible=false;
@@ -143,7 +148,7 @@ if(f)v+=17*dt;if(b)v-=26*dt;v*=Math.pow(.991,dt*60);v=Math.max(-6,Math.min(fast&
 bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-8.2,Math.min(8.2,bike.position.x));bike.rotation.y=0;bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);if(frontWheel)frontWheel.rotation.y=THREE.MathUtils.lerp(frontWheel.rotation.y,steer*.34,dt*9);wheels.forEach(w=>w.rotation.x+=v*dt*2);if(jumpRequest&&airY===0&&jumpCooldown<=0&&Math.abs(v)>2){airVy=8.2;jumpCooldown=.25;jumpRequest=false}else jumpRequest=false;jumpCooldown=Math.max(0,jumpCooldown-dt);if(airY>0||airVy>0){airVy-=19*dt;airY=Math.max(0,airY+airVy*dt);if(airY===0)airVy=0}bike.position.y=.14+airY;
 for(const ramp of rampLocations){if(!ramp.used&&Math.abs(bike.position.z-ramp.z)<1.9&&Math.abs(bike.position.x-ramp.x)<7&&Math.abs(v)>8&&airY===0){airVy=9.3;ramp.used=true;award(10);}}
 if(bike.position.z>rampLocations[0].z+18){rampLocations.forEach(r=>r.used=false)}
-exhaustGlow.visible=!!fast&&boost>0;exhaustGlow.scale.z=1.2+Math.random()*.9;
+exhaustGlow.visible=!!fast&&boost>0;exhaustGlow.scale.z=1.2+Math.random()*.9;particleMat.color.set(fast&&boost>0?0x9beaff:0xe6c79c);
 if(Math.abs(v)>4&&airY<.1){for(let n=0;n<3;n++){const id=(Math.random()*particleCount)|0;particleLife[id]=1;particlePositions[id*3]=bike.position.x+(Math.random()-.5)*1.2;particlePositions[id*3+1]=.35+Math.random()*.75;particlePositions[id*3+2]=bike.position.z+1.1+Math.random()*.6;}}
 for(let i=0;i<particleCount;i++){if(particleLife[i]>0){particleLife[i]-=dt*1.6;particlePositions[i*3+1]+=.8*dt;particlePositions[i*3+2]+=Math.abs(v)*dt*.32;}}
 particleGeo.attributes.position.needsUpdate=true;
