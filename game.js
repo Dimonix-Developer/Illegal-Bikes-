@@ -28,15 +28,15 @@ document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=
 document.getElementById('garage').onclick=()=>alert('Гараж: новые велосипеды и мотоциклы добавим в следующем обновлении.');
 document.getElementById('settings').onclick=()=>alert('Управление: WASD / стрелки, Shift — boost. Для онлайн-игры нужен адрес сервера.');
 document.getElementById('chatly').onclick=()=>alert('Chatly ID подключим после настройки безопасного OAuth/returnUrl. Не вводи пароль Chatly ID в этой демоверсии.');
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k===' '?'space':k]=true;});addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k===' '?'space':k]=false;});
 document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up)});
 /* Optional multiplayer WebSocket endpoint: set window.CHATLY_WS_URL before game.js.
    Server broadcasts player position only; never trust client-side currency. */
 function connectMultiplayer(){const url=window.CHATLY_WS_URL;if(!url)return;try{roomSocket=new WebSocket(url);roomSocket.onopen=()=>{roomEl.textContent='Онлайн';roomSocket.send(JSON.stringify({type:'join',name:'Rider'}))};roomSocket.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='players')d.players.forEach(p=>{if(p.id===d.self)return;let o=remote[p.id];if(!o){o=new THREE.Group();mesh(new THREE.BoxGeometry(.35,.8,.35),material(0x8b7bff),0,1,0,o);scene.add(o);remote[p.id]=o}o.position.set(p.x,p.y,p.z)})};roomSocket.onclose=()=>roomEl.textContent='Офлайн';}catch{}}
 connectMultiplayer();
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;
-if(active&&!paused){const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift;v+=(f?12:0)-(b?8:0);v*=Math.pow(.985,dt*60);v=Math.max(-7,Math.min(fast&&boost>0?26:18,v));if(fast&&boost>0)boost=Math.max(0,boost-20*dt);else boost=Math.min(100,boost+9*dt);
-bike.position.z-=v*dt;bike.position.x+=((r?1:0)-(l?1:0))*Math.max(4,Math.abs(v))*.4*dt;bike.position.x=Math.max(-32,Math.min(32,bike.position.x));bike.rotation.y=THREE.MathUtils.lerp(bike.rotation.y,(l?-.3:0)+(r?.3:0),dt*5);wheels.forEach(w=>w.rotation.x+=v*dt*2);
+if(active&&!paused){const f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown||keys.space,l=keys.a||keys.arrowleft,r=keys.d||keys.arrowright,fast=keys.shift,steer=(r?1:0)-(l?1:0);if(f)v+=14*dt;if(b)v-=24*dt;v*=Math.pow(.992,dt*60);v=Math.max(-6,Math.min(fast&&boost>0?28:20,v));if(fast&&boost>0)boost=Math.max(0,boost-20*dt);else boost=Math.min(100,boost+9*dt);
+bike.position.z-=v*dt;bike.position.x+=steer*Math.max(5,Math.abs(v))*.62*dt;bike.position.x=Math.max(-32,Math.min(32,bike.position.x));bike.rotation.y=THREE.MathUtils.lerp(bike.rotation.y,steer*.24,dt*5);wheels.forEach(w=>w.rotation.x+=v*dt*2);
 if(bike.position.z<-160){bike.position.z=20;bike.position.x=0}
 coins.forEach(c=>{if(Math.abs(c.position.z-bike.position.z)<1.8&&Math.abs(c.position.x-bike.position.x)<1.8){award(5);c.position.z=bike.position.z-120}});
 sendTimer+=dt;if(roomSocket&&roomSocket.readyState===1&&sendTimer>.08){sendTimer=0;roomSocket.send(JSON.stringify({type:'move',x:bike.position.x,y:bike.position.y,z:bike.position.z}))}
