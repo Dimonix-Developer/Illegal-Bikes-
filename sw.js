@@ -1,4 +1,4 @@
-const CACHE='illegal-bikes-3d-v0.9';
+const CACHE='illegal-bikes-3d-v1.0';
 const CORE=['./','./index.html','./game.js','./three.min.js','./manifest.webmanifest'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
