@@ -21,12 +21,12 @@ mesh(new THREE.BoxGeometry(.65,.12,.12),gold,0,1.3,-1.05,bike);
 const rider=new THREE.Group();bike.add(rider);mesh(new THREE.BoxGeometry(.45,.7,.34),material(0xff7b39),0,1.65,.1,rider);mesh(new THREE.SphereGeometry(.26,14,10),metal,0,2.15,-.05,rider);mesh(new THREE.BoxGeometry(.5,.13,.12),material(0x8bf2ff),0,2.2,-.08,rider);
 const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={};
 const cashEl=document.getElementById('cash'),roomEl=document.getElementById('room');
-const touchDevice=()=>('ontouchstart' in window)||navigator.maxTouchPoints>0||innerWidth<=780;
-function updateMobileControls(){mobile.style.display=touchDevice()?'block':'none';}
+const touchDevice=()=>('ontouchstart' in window)||navigator.maxTouchPoints>0||innerWidth<=1024;
+function updateMobileControls(){mobile.style.display=active&&!paused&&touchDevice()?'block':'none';}
 function award(n){cash+=n;cashEl.textContent=cash}
 
 document.getElementById('play').onclick=()=>{active=true;paused=false;menu.style.display='none';hud.style.display='block';updateMobileControls();document.getElementById('tip').textContent=touchDevice()?'◀ ▶ ПОВОРОТ • ▲ ГАЗ • ▼ ТОРМОЗ • BOOST':'WASD / стрелки — управление • SHIFT — ускорение • SPACE — тормоз';document.getElementById('play').textContent='▶ ИГРАТЬ'};
-document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • RIDE • RACE'};
+document.getElementById('pause').onclick=()=>{paused=!paused;menu.style.display=paused?'grid':'none';document.querySelector('.card p').textContent=paused?'ПАУЗА':'ARCADE • RIDE • RACE';updateMobileControls()};
 document.getElementById('garage').onclick=()=>alert('Гараж: новые велосипеды и мотоциклы добавим в следующем обновлении.');
 document.getElementById('settings').onclick=()=>alert('ПК: W/↑ — газ, S/↓ — тормоз и задний ход, A/D или ←/→ — поворот, SHIFT — ускорение, SPACE — тормоз. Телефон: удерживай ▲ ГАЗ, ▼ ТОРМОЗ, ◀/▶ поворот или BOOST.');
 document.getElementById('chatly').onclick=()=>alert('Chatly ID подключим после настройки безопасного OAuth/returnUrl. Не вводи пароль Chatly ID в этой демоверсии.');
