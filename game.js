@@ -39,6 +39,10 @@ for(let n=0;n<=trailSegments;n++){const z=35-n*1.35,cx=Math.sin(z*.012)*3.2;
 }
 const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.Float32BufferAttribute(trailVerts,3));trailGeo.setAttribute('uv',new THREE.Float32BufferAttribute(trailUvs,2));trailGeo.setIndex(trailIdx);trailGeo.computeVertexNormals();
 const trail= new THREE.Mesh(trailGeo,roadMat);trail.material.side=THREE.DoubleSide;trail.receiveShadow=true;scene.add(trail);
+const asphaltMat=new THREE.MeshStandardMaterial({color:0x303943,roughness:.92,side:THREE.DoubleSide});
+const asphaltTrail=new THREE.Mesh(trailGeo.clone(),asphaltMat);asphaltTrail.scale.set(.88,1,1);asphaltTrail.visible=false;asphaltTrail.receiveShadow=true;scene.add(asphaltTrail);
+const laneMarks=[];for(let n=0;n<45;n++){const z=25-n*6.1,cx=Math.sin(z*.012)*3.2;const mark=mesh(new THREE.BoxGeometry(.22,.035,2.8),mat(0xe9edf0,.8),cx,.055,z);mark.visible=false;laneMarks.push(mark)}
+const roadEdges=[];for(const side of [-1,1]){const edge=mesh(new THREE.BoxGeometry(.18,.12,300),mat(0xe5e9ec,.8),side*7.05,.08,-112);edge.visible=false;roadEdges.push(edge)}
 // Dirt launch ramps placed along the route.
 function addRamp(z,x=0){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-5,0,3.5,5,0,3.5,-5,2.4,-3.5,5,2.4,-3.5,-5,0,-3.5,5,0,-3.5],3));geo.setIndex([0,2,1,1,2,3,0,4,2,1,3,5,0,1,4,1,5,4,4,5,2,5,3,2]);geo.computeVertexNormals();const ramp=mesh(geo,new THREE.MeshStandardMaterial({color:0x795438,roughness:1,side:THREE.DoubleSide}),x,.015,z);ramp.castShadow=true;ramp.receiveShadow=true}
 const rampLocations=[{z:-42,x:-1,used:false},{z:-112,x:2,used:false},{z:-188,x:-2,used:false}];
@@ -113,7 +117,7 @@ const particleMat=new THREE.PointsMaterial({color:0xe6c79c,size:.9,transparent:t
 const dust=new THREE.Points(particleGeo,particleMat);scene.add(dust);
 for(let i=0;i<particleCount;i++)particleLife[i]=Math.random();
 const exhaustGlow=mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x58dfff}),.38,.7,1.02,bike);exhaustGlow.scale.set(.6,.6,1.8);exhaustGlow.visible=false;
-const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={},trick=null,trickScore=0,trickRequest='',cameraMode=0,bikeColor=0,airY=0,airVy=0,jumpRequest=false,jumpCooldown=0,wasAirborne=false;
+const keys={};let active=false,paused=false,v=0,cash=0,boost=100,sendTimer=0,roomSocket=null,remote={},trick=null,trickScore=0,trickRequest='',cameraMode=0,bikeColor=0,airY=0,airVy=0,jumpRequest=false,jumpCooldown=0,wasAirborne=false;let gameMode='free',respawning=false,raceFinished=false;const projectiles=[],targets=[];
 const cashEl=$('cash'),roomEl=$('room');
 let hairStyle=0,hairColor=0,skinTone=0,outfitColor=0,helmetOn=true;
 const hairColors=[0x33231e,0x171717,0x8a4b24,0xc49a55,0x49305f,0x9a3340],skinColors=[0xc98962,0x9b6247,0xe0ad83,0x70452f],outfitColors=[0x242f42,0x183f58,0x542a45,0x31543b,0x292929];
@@ -122,10 +126,15 @@ function refreshCharacter(){hairMat.color.setHex(hairColors[hairColor]);skinMat.
 const touchDevice=()=>('ontouchstart'in window)||navigator.maxTouchPoints>0||innerWidth<=1024;
 function updateMobileControls(){mobile.style.display=active&&!paused&&touchDevice()?'block':'none';}
 function award(n){cash+=n;cashEl.textContent=cash}
+function setMode(mode){gameMode=mode;raceFinished=false;asphaltTrail.visible=mode==='race';laneMarks.forEach(o=>o.visible=mode==='race');roadEdges.forEach(o=>o.visible=mode==='race');$('modeLabel').textContent=mode==='race'?'ГОНОЧНАЯ ТРАССА':'СВОБОДНАЯ КАРТА'}
+function fireBlaster(){if(!active||paused||respawning)return;const shot=mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0x63eaff}),bike.position.x,bike.position.y+1.35,bike.position.z-1.6);shot.userData.life=1.8;projectiles.push(shot)}
+function crashAndRespawn(){if(respawning||!active)return;respawning=true;active=false;const saved={x:bike.position.x,z:bike.position.z};v=0;bike.visible=false;roomEl.textContent='Возрождение через 2 секунды';setTimeout(()=>{bike.position.set(saved.x,.14,saved.z);airY=0;airVy=0;bike.visible=true;respawning=false;roomEl.textContent=gameMode==='race'?'Гонка':'Свободная карта';active=true},2000)}
+function createTargets(){for(let n=0;n<18;n++){const z=-18-n*11,x=Math.sin(n*1.7)*5;const base=mesh(new THREE.CylinderGeometry(.13,.13,.95,10),mat(0x536b83),x,.5,z);const plate=mesh(new THREE.SphereGeometry(.62,14,10),new THREE.MeshStandardMaterial({color:0xffbd55,emissive:0x6a2c00,roughness:.35}),x,1.35,z);targets.push({base,plate,active:true})}}
+createTargets();$('blast').onclick=fireBlaster;
 function page(name){document.querySelectorAll('#menu .page').forEach(p=>p.classList.remove('active'));const target=$(name+'Page');if(target)target.classList.add('active')}
 function showMenu(){menu.style.display='grid';hud.style.display='none';active=false;paused=false;updateMobileControls();page('home')}
-function start(){active=true;paused=false;menu.style.display='none';hud.style.display='block';$('play').textContent='▶ НАЧАТЬ ЗАЕЗД';updateMobileControls();$('tip').textContent=touchDevice()?'◀ ▶ • ГАЗ • ПРЫЖОК • ТРЮК':'WASD / стрелки • SHIFT — BOOST • Q/E — трюки'}
-$('play').onclick=start;
+function start(mode=gameMode){setMode(mode);active=true;paused=false;menu.style.display='none';hud.style.display='block';updateMobileControls();roomEl.textContent=mode==='race'?'Гонка: до финиша':'Свободная карта';$('tip').textContent=touchDevice()?'◀ ▶ • ГАЗ • ПРЫЖОК • БЛАСТЕР':'WASD / стрелки • SHIFT — BOOST • F — БЛАСТЕР • Q/E — трюки'}
+$('playFree').onclick=()=>{setMode('free');start('free')};$('playRace').onclick=()=>{setMode('race');start('race')};$('play').onclick=()=>{setMode('free');start('free')};
 $('pause').onclick=()=>{paused=!paused;if(paused){menu.style.display='grid';hud.style.display='none';page('home');$('play').textContent='▶ ПРОДОЛЖИТЬ'}else start();updateMobileControls()};
 $('garage').onclick=()=>page('garage');$('settings').onclick=()=>page('settings');$('chatly').onclick=()=>page('chatly');document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>page('home'));
 $('bikeColor').onclick=()=>{bikeColor=(bikeColor+1)%4;cyan.color.set([0x16b8f4,0xff3f57,0x9b67ff,0x37d68a][bikeColor]);$('bikeColor').textContent=['🎨 CYAN EDITION','🎨 RED EDITION','🎨 PURPLE EDITION','🎨 GREEN EDITION'][bikeColor]};saveAppearance();
@@ -142,7 +151,7 @@ $('cameraMode').onclick=()=>{cameraMode=(cameraMode+1)%2;$('cameraMode').textCon
 $('orientInfo').onclick=()=>alert('Игра поддерживает вертикальный и горизонтальный экран. Просто поверни телефон — камера и кнопки автоматически перестроятся.');
 $('chatlyOpen').onclick=()=>window.open('https://dimonix-developer.github.io/chatly-id/','_blank','noopener');
 $('tip').textContent='WASD / стрелки • SHIFT — BOOST • Q/E — трюки';
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();const key=k===' '?'space':k;if((key==='q'||key==='e')&&!keys[key])trickRequest=key;if(key==='space'&&!keys[key])jumpRequest=true;keys[key]=true});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='f'&&!e.repeat)fireBlaster();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();const key=k===' '?'space':k;if((key==='q'||key==='e')&&!keys[key])trickRequest=key;if(key==='space'&&!keys[key])jumpRequest=true;keys[key]=true});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k===' '?'space':k]=false});
 document.querySelectorAll('.touch').forEach(el=>{const k=el.dataset.key;const down=e=>{e.preventDefault();if(keys[k])return;try{el.setPointerCapture(e.pointerId)}catch{}el.classList.add('pressed');if((k==='q'||k==='e')&&!keys[k])trickRequest=k;if(k==='space'&&!keys[k])jumpRequest=true;keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false;el.classList.remove('pressed')};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())});
 addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);document.querySelectorAll('.touch').forEach(el=>el.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
@@ -160,10 +169,13 @@ if(Math.abs(v)>4&&airY<.1){for(let n=0;n<3;n++){const id=(Math.random()*particle
 for(let i=0;i<particleCount;i++){if(particleLife[i]>0){particleLife[i]-=dt*1.6;particlePositions[i*3+1]+=.8*dt;particlePositions[i*3+2]+=Math.abs(v)*dt*.32;}}
 particleGeo.attributes.position.needsUpdate=true;
 $('speed').textContent=Math.round(Math.abs(v)*3.6);$('speedFill').style.width=Math.min(100,Math.abs(v)/29*100)+'%';
+if(Math.abs(bike.position.x)>7.8){crashAndRespawn()}
+for(let q=projectiles.length-1;q>=0;q--){const shot=projectiles[q];shot.position.z-=85*dt;shot.userData.life-=dt;let removed=false;for(const t of targets){if(t.active&&Math.abs(shot.position.z-t.plate.position.z)<1.1&&Math.abs(shot.position.x-t.plate.position.x)<1.1){t.active=false;t.base.visible=false;t.plate.visible=false;award(15);scene.remove(shot);projectiles.splice(q,1);removed=true;break}}if(!removed&&shot.userData.life<=0){scene.remove(shot);projectiles.splice(q,1)}}
+if(gameMode==='race'&&!raceFinished&&bike.position.z<=-195){raceFinished=true;roomEl.textContent='ФИНИШ! +100 монет';award(100);active=false;setTimeout(()=>{bike.position.set(0,.14,12);v=0;active=true;roomEl.textContent='Новая гонка'},2200)}
 if(!trick&&trickRequest&&airY>.15&&Math.abs(v)>5){trick={kind:trickRequest,t:0,duration:1.05};trickRequest=''}else if(trickRequest)trickRequest='';
 if(trick){trick.t+=dt;const p=Math.min(1,trick.t/trick.duration),angle=p*Math.PI*2;bike.rotation.z=trick.kind==='q'?angle:0;bike.rotation.x=trick.kind==='e'?angle:Math.sin(p*Math.PI)*-.18;rider.rotation.x=trick.kind==='e'?Math.sin(p*Math.PI)*-.6:0;if(p>=1){if(airY>.12){trickScore+=Math.round(Math.abs(v)*12);$('trickScore').textContent='Трюки: '+trickScore;award(25)}trick=null;bike.rotation.x=0;bike.rotation.z=0;rider.rotation.set(0,0,0)}}
 else {bike.rotation.x=THREE.MathUtils.lerp(bike.rotation.x,0,dt*4);bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-steer*.22,dt*6);rider.rotation.x=THREE.MathUtils.lerp(rider.rotation.x,0,dt*4);rider.rotation.z=THREE.MathUtils.lerp(rider.rotation.z,-steer*.12,dt*5)}
-if(bike.position.z<-210){bike.position.z=20;bike.position.x=0;bike.position.y=.14;airY=0;airVy=0;trick=null;bike.rotation.set(0,0,0);rider.rotation.set(0,0,0);rampLocations.forEach(r=>r.used=false)}
+if(bike.position.z<-210&&gameMode==='free'){bike.position.z=20;bike.position.x=0;bike.position.y=.14;airY=0;airVy=0;trick=null;bike.rotation.set(0,0,0);rider.rotation.set(0,0,0);rampLocations.forEach(r=>r.used=false)}
 coins.forEach(c=>{if(Math.abs(c.position.z-bike.position.z)<1.8&&Math.abs(c.position.x-bike.position.x)<1.8){award(5);c.position.z=bike.position.z-150}});
 sendTimer+=dt;if(roomSocket&&roomSocket.readyState===1&&sendTimer>.08){sendTimer=0;roomSocket.send(JSON.stringify({type:'move',x:bike.position.x,y:bike.position.y,z:bike.position.z}))}
 }
