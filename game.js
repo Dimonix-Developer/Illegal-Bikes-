@@ -48,14 +48,14 @@ const cityRoadMat=new THREE.MeshStandardMaterial({color:0x303943,roughness:.96})
 const cityMarkMat=mat(0xdce3e8,.85);
 const cityRoads=new THREE.Group();scene.add(cityRoads);
 const verticalRoads=[-112,-56,0,56,112],horizontalRoads=[-252,-168,-84,0,84,168,252];
-for(const x of verticalRoads){
- const road=mesh(new THREE.BoxGeometry(13,.08,610),cityRoadMat,x,.035,0,cityRoads);
- for(let z=-285;z<=285;z+=18)mesh(new THREE.BoxGeometry(.22,.025,7),cityMarkMat,x,.09,z,cityRoads);
-}
-for(const z of horizontalRoads){
- mesh(new THREE.BoxGeometry(610,.08,13),cityRoadMat,0,.04,z,cityRoads);
- for(let x=-285;x<=285;x+=18)mesh(new THREE.BoxGeometry(7,.025,.22),cityMarkMat,x,.095,z,cityRoads);
-}
+for(const x of verticalRoads)mesh(new THREE.BoxGeometry(13,.08,610),cityRoadMat,x,.035,0,cityRoads);
+for(const z of horizontalRoads)mesh(new THREE.BoxGeometry(610,.08,13),cityRoadMat,0,.04,z,cityRoads);
+const verticalMarks=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.025,7),cityMarkMat,verticalRoads.length*32);
+const horizontalMarks=new THREE.InstancedMesh(new THREE.BoxGeometry(7,.025,.22),cityMarkMat,horizontalRoads.length*32);
+const markDummy=new THREE.Object3D();let vi=0,hi=0;
+for(const x of verticalRoads)for(let z=-279;z<=279;z+=18){markDummy.position.set(x,.09,z);markDummy.updateMatrix();verticalMarks.setMatrixAt(vi++,markDummy.matrix)}
+for(const z of horizontalRoads)for(let x=-279;x<=279;x+=18){markDummy.position.set(x,.095,z);markDummy.updateMatrix();horizontalMarks.setMatrixAt(hi++,markDummy.matrix)}
+verticalMarks.count=vi;horizontalMarks.count=hi;verticalMarks.instanceMatrix.needsUpdate=true;horizontalMarks.instanceMatrix.needsUpdate=true;cityRoads.add(verticalMarks,horizontalMarks);
 // Buildings are instanced to keep the large map efficient on phones.
 const buildingGeo=new THREE.BoxGeometry(1,1,1);
 const buildingMaterials=[0x8293a2,0xb0a18d,0x657d8d,0x9babb4,0x786f70].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
