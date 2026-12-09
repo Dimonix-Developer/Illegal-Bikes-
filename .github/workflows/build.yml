@@ -1,4 +1,4 @@
-name: Build Chatly 3D
+name: Build Chatly 3D Apps
 on:
   push:
     branches: [main]
@@ -35,16 +35,22 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: latest
+          accept-android-sdk-licenses: true
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
       - run: npm install
+      - run: npm run android:prepare
       - run: npx cap add android
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: chatly-3d-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
   windows-desktop:
     runs-on: windows-latest
     steps:
@@ -56,5 +62,6 @@ jobs:
       - run: npm run desktop:build
       - uses: actions/upload-artifact@v4
         with:
-          name: chatly-3d-windows
-          path: dist/*
+          name: chatly-3d-windows-installer
+          path: dist/Chatly-3D-Setup-*.exe
+          if-no-files-found: error
