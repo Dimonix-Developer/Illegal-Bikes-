@@ -2,15 +2,16 @@
   "name": "chatly-3d",
   "version": "0.1.0",
   "private": true,
-  "description": "Chatly 3D arcade motorcycle stunt game",
+  "description": "Chatly 3D arcade racing game",
   "scripts": {
     "start": "node server/server.js",
     "web:serve": "npx http-server . -p 8080",
-    "android:init": "npx cap add android",
-    "android:sync": "npx cap sync android",
+    "android:init": "npm run android:prepare && npx cap add android",
+    "android:sync": "npm run android:prepare && npx cap sync android",
     "android:open": "npx cap open android",
     "desktop:dev": "electron .",
-    "desktop:build": "electron-builder --win"
+    "desktop:build": "electron-builder --win",
+    "android:prepare": "node prepare-web.js"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3"
@@ -33,9 +34,27 @@
       "game.js",
       "manifest.webmanifest",
       "sw.js",
-      "assets/**/*",
-      "desktop.js"
-    ]
+      "desktop.js",
+      "prepare-web.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Chatly-3D-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   },
-  "main": "desktop.js"
+  "main": "desktop.js",
+  "author": "Dimonix Developer"
 }
