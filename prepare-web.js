@@ -1,6 +1,6 @@
 const fs=require('fs');
 const path=require('path');
-const files=['index.html','game.js','manifest.webmanifest','sw.js'];
+const files=['index.html','game.js','three.min.js','manifest.webmanifest','sw.js'];
 const out=path.join(__dirname,'www');
 fs.rmSync(out,{recursive:true,force:true});
 fs.mkdirSync(out,{recursive:true});
